@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+    <title>Ananas Chat: ask in your language, get an answer from all of them</title>
+    <meta name="description" content="Ask anything in your language. Ananas reads pages in many languages and writes the answer with its sources, on your own device. Open source, no account, no tracking." />
+    <meta name="theme-color" content="#ffc61a" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="canonical" href="https://chat.ananas.earth/" />
+    <link rel="icon" href="logo.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://chat.ananas.earth/" />
+    <meta property="og:title" content="Ananas Chat" />
+    <meta property="og:description" content="Ask in your language. Get an answer from all of them." />
+    <link rel="preconnect" href="https://ananas.earth" crossorigin />
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Ananas works inside your browser, so it needs JavaScript.</noscript>
+    <script type="module">
+      // The chat is part of https://github.com/nabeelbaghoor/ananas and is published with the search page.
+      // This page runs whatever is there now, so it never has to be changed for a new version.
+      const HOME = 'https://ananas.earth/chat/';
+
+      async function start() {
+        const response = await fetch(HOME, { cache: 'no-cache' });
+        if (!response.ok) throw new Error(`${HOME} answered with status ${response.status}`);
+        const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const styles = [...page.querySelectorAll('link[rel="stylesheet"], link[rel="modulepreload"]')].map((found) => {
+          const link = document.createElement('link');
+          link.rel = found.rel;
+          link.crossOrigin = '';
+          link.href = new URL(found.getAttribute('href'), HOME).href;
+          const loaded = new Promise((resolve, reject) => {
+            link.onload = resolve;
+            link.onerror = () => reject(new Error(`${link.href} did not load`));
+          });
+          document.head.append(link);
+          return found.rel === 'stylesheet' ? loaded : undefined;
+        });
+        await Promise.all(styles);
+        for (const script of page.querySelectorAll('script[type="module"][src]')) await import(new URL(script.getAttribute('src'), HOME).href);
+      }
+
+      start().catch((error) => {
+        console.error(error);
+        const text = document.createElement('p');
+        text.style.cssText = 'font: 18px/1.5 system-ui, sans-serif; margin: 20vh auto; max-width: 30em; padding: 0 20px';
+        text.innerHTML = 'The chat could not be loaded. Please try again in a minute, or use <a href="https://ananas.earth/">the search</a>.';
+        document.body.replaceChildren(text);
+      });
+    </script>
+  </body>
+</html>
